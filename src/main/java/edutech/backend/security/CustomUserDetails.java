@@ -6,32 +6,34 @@ import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
+
 import java.util.Collection;
+import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 public class CustomUserDetails implements UserDetails {
+
     @Getter
     private final Long id;
-    private final String username;
-    private final String password;
-    private final Collection<? extends GrantedAuthority> authorities;
 
-    /**
-     * -- GETTER --
-     *  Retrieves roles associated with the user.
-     *  This method is added to fix the issue mentioned in `AuthServiceImpl`.
-     */
+    private final String username;
+
+    @Getter
+    private final String email;                // ✅ Added
+
+    private final String password;
+
+    private final Collection<? extends GrantedAuthority> authorities;
 
     @Getter
     private final Set<Role> roles;
 
-    /**
-     * Constructor that initializes the UserDetails object with user data.
-     */
+    // ✅ Original constructor for User entity
     public CustomUserDetails(User user) {
         this.id = user.getId();
         this.username = user.getUsername();
+        this.email = user.getEmail();          // ✅ Added
         this.password = user.getPassword();
         this.roles = user.getRoles();
         this.authorities = user.getRoles().stream()
@@ -39,53 +41,44 @@ public class CustomUserDetails implements UserDetails {
                 .collect(Collectors.toList());
     }
 
-    /**
-     * Retrieves the authorities (Spring Security roles) granted to the user.
-     */
-    @Override
-    public Collection<? extends GrantedAuthority> getAuthorities() {
-        return authorities;
+    // ✅ New constructor for Client (ROLE_ORG)
+    public CustomUserDetails(edutech.backend.entity.Client client) {
+        this.id = client.getId();
+        this.username = client.getEmail();
+        this.email = client.getEmail();        // ✅ email is principal
+        this.password = client.getPassword();
+        this.roles = null;
+        this.authorities = List.of(new SimpleGrantedAuthority(client.getRole()));
     }
 
-    /**
-     * Retrieves the password of the user.
-     */
-    @Override
-    public String getPassword()
-    { return password; }
+    // ✅ New constructor for ClientHr (HR user)
+    public CustomUserDetails(edutech.backend.entity.ClientHr hr) {
+        this.id = hr.getId();
+        this.username = hr.getEmail();
+        this.email = hr.getEmail();            // ✅ email is principal
+        this.password = hr.getPassword();
+        this.roles = null;
+        this.authorities = List.of(new SimpleGrantedAuthority("ROLE_ORG"));
+    }
 
-    /**
-     * Retrieves the username of the user.
-     */
     @Override
-    public String getUsername()
-    { return username;}
+    public Collection<? extends GrantedAuthority> getAuthorities() { return authorities; }
 
-    /**
-     * Indicates if the user's account is expired.
-     */
     @Override
-    public boolean isAccountNonExpired()
-    {return true;}
+    public String getPassword() { return password; }
 
-    /**
-     * Indicates if the user's account is locked.
-     */
     @Override
-    public boolean isAccountNonLocked()
-    { return true; }
+    public String getUsername() { return username; }
 
-    /**
-     * Indicates if the user's credentials are expired.
-     */
     @Override
-    public boolean isCredentialsNonExpired()
-    { return true; }
+    public boolean isAccountNonExpired() { return true; }
 
-    /**
-     * Indicates whether this user is enabled.
-     */
     @Override
-    public boolean isEnabled()
-    { return true; }
+    public boolean isAccountNonLocked() { return true; }
+
+    @Override
+    public boolean isCredentialsNonExpired() { return true; }
+
+    @Override
+    public boolean isEnabled() { return true; }
 }

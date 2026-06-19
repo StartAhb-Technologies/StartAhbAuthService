@@ -77,6 +77,12 @@ public class User {
             inverseJoinColumns = @JoinColumn(name = "role_id"))
     private Set<Role> roles;
 
+    @Column(name = "company_name")
+    private String companyName;
+
+    @Column(name = "client_code", unique = true, nullable = false, updatable = false)
+    private String clientCode;
+
     public UserDto mapUserToDto(User user) {
         UserDto dto = new UserDto();
         dto.setId(user.getId());
