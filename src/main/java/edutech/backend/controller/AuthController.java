@@ -106,13 +106,33 @@ public class AuthController {
                 );
 
         if (optionalClient.isEmpty()) {
-            throw new RuntimeException("Invalid Client ID or Email");
+            throw new InvalidCredentialsException(
+                    "Invalid Client ID or Email",
+                    HttpStatus.NOT_FOUND
+            );
         }
+
+//        Client client = optionalClient.get();
+//
+//        if (!passwordEncoder.matches(request.getPassword(), client.getPassword())) {
+//            throw new RuntimeException("Invalid Password");
+//        }
 
         Client client = optionalClient.get();
 
-        if (!passwordEncoder.matches(request.getPassword(), client.getPassword())) {
-            throw new RuntimeException("Invalid Password");
+
+        boolean matched = passwordEncoder.matches(
+                request.getPassword(),
+                client.getPassword()
+        );
+
+        System.out.println("Password Matched = " + matched);
+        System.out.println("================================");
+        if (!matched) {
+            throw new InvalidCredentialsException(
+                    "Invalid Password",
+                    HttpStatus.UNAUTHORIZED
+            );
         }
 
         Role role = new Role();
@@ -125,6 +145,21 @@ public class AuthController {
                 client.getId(),
                 roles
         );
+
+
+
+        String encoded = passwordEncoder.encode("123456");
+
+        System.out.println(encoded);
+
+        System.out.println(
+                passwordEncoder.matches(
+                        "123456",
+                        encoded
+                )
+        );
+
+
 
         Map<String, String> response = new HashMap<>();
         response.put("token", token);
