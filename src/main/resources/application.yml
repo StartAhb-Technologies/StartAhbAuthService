@@ -92,8 +92,9 @@ spring:
       client:
         registration:
           google:
-            client-id: "62488757571-jn5d1cd162cc8dl6iuel5thihe3r2bjb.apps.googleusercontent.com"
-            client-secret: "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"
+            client-id: 62488757571-jn5d1cd162cc8dl6iuel5thihe3r2bjb.apps.googleusercontent.com
+            # Map this to .env to protect your secret
+            client-secret: ${GOOGLE_CLIENT_SECRET}
             scope: profile, email
             redirect-uri: http://localhost:8080/login/oauth2/code/google
             authorization-grant-type: authorization_code
@@ -158,12 +159,18 @@ server:
   port: 8080
   address: 0.0.0.0
 
+jwt:
+  # Map this to .env as well
+  secretKey: ${JWT_SECRET}
+  expirationMs: 3600000
+  refreshExpirationMs: 86400000
+
 eureka:
   client:
     register-with-eureka: true
     fetch-registry: true
     service-url:
-      defaultZone: http://localhost:8761/eureka/ # to register this service with service registry..
+      defaultZone: http://localhost:8761/eureka/
 
 debug: false
 
