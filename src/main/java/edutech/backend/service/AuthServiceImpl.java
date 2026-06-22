@@ -5,6 +5,7 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.jackson2.JacksonFactory;
 import edutech.backend.dto.ApiResponse;
+import edutech.backend.dto.CreateProfileRequest;
 import edutech.backend.dto.LoginRequest;
 import edutech.backend.dto.SignupRequest;
 import edutech.backend.entity.*;
@@ -50,11 +51,20 @@ public class AuthServiceImpl implements AuthService {
     private final BCryptPasswordEncoder passwordEncoder;
     private final RefreshTokenServiceImpl refreshTokenServiceImpl;
 
+    private String generateUniqueClientCode() {
+        String code;
+        do {
+            int number = 100000 + new Random().nextInt(900000);
+            code = String.valueOf(number);
+        } while (userRepository.existsByClientCode(code));
+        return code;
+    }
+
+
     @Override
     public ApiResponse<Map<String, String>> registerUser(SignupRequest signupRequest) {
         log.info("Initiating user registration process for username: {}", signupRequest.getUsername());
 
-        // Check if the user already exists
         if (userRepository.existsByEmail(signupRequest.getEmail())) {
             log.warn("Registration failed due to duplicate email: {}", signupRequest.getEmail());
             throw new CustomException(MessageConstant.EMAIL_IS_ALREADY_IN_USE);
@@ -68,29 +78,46 @@ public class AuthServiceImpl implements AuthService {
             throw new CustomException(MessageConstant.MOBILENO_IS_ALREADY_IN_USE);
         }
 
-        User user = new User();
-        user.setFirstName(signupRequest.getFirstName());
-         user.setLastName(signupRequest.getLastName());
-        user.setUsername(signupRequest.getUsername()); // consider it as email by default
-        user.setEmail(signupRequest.getEmail());
-        user.setMobileNo(signupRequest.getMobile_no());
+        User user = User.builder()
+                .firstName(signupRequest.getFirstName())
+                .lastName(signupRequest.getLastName())
+                .username(signupRequest.getUsername())
+                .email(signupRequest.getEmail())
+                .mobileNo(signupRequest.getMobile_no())
+                .bio(signupRequest.getBio())
+                .location(signupRequest.getLocation())
+                .companyName(signupRequest.getCompanyName())
+                .password(passwordEncoder.encode(signupRequest.getPassword()))
+                .clientCode(generateUniqueClientCode()) // ✅ IMPORTANT
+                .build();
 
-        // extra properties
-        user.setBio(signupRequest.getBio());
-        user.setLocation(signupRequest.getLocation());
+        // ✅ NEW FIELD
+        user.setCompanyName(signupRequest.getCompanyName());
 
         user.setPassword(passwordEncoder.encode(signupRequest.getPassword()));
+
+        // ✅ GENERATE CLIENT CODE
+        user.setClientCode(generateUniqueClientCode());
 
         Set<Role> userRoles = resolveRoles(signupRequest);
         user.setRoles(userRoles);
         log.debug("Assigning roles to the user: {}", userRoles);
 
-        User savedUser=userRepository.save(user);
+        User savedUser = userRepository.save(user);
+
         log.info("User registered successfully: {}", user.getUsername());
 
-        Map<String, String> tokens = generateTokens(user);
-        tokens.put("userId",String.valueOf(savedUser.getUserId()));
-        return ApiResponse.successWithTokens(MessageConstant.USER_REGISTERED_SUCCESSFULLY, tokens, HttpStatus.CREATED.value());
+        Map<String, String> tokens = generateTokens(savedUser); // small fix (better)
+        tokens.put("userId", String.valueOf(savedUser.getUserId()));
+
+        // ✅ OPTIONAL (good for frontend)
+        tokens.put("clientCode", savedUser.getClientCode());
+
+        return ApiResponse.successWithTokens(
+                MessageConstant.USER_REGISTERED_SUCCESSFULLY,
+                tokens,
+                HttpStatus.CREATED.value()
+        );
     }
 
     private Set<Role> resolveRoles(SignupRequest signupRequest) {
@@ -107,8 +134,6 @@ public class AuthServiceImpl implements AuthService {
                         log.error("Invalid role name provided for user '{}': {}", signupRequest.getUsername(), roleName, e);
                         throw new CustomException(MessageConstant.INVALID_ROLE + ": " + roleName);
                     }
-//                    return roleRepository.findByName(roleEnum)
-//                            .orElseThrow(() -> new CustomException("Role not found: " + roleName));
                     return roleRepository.findByName(roleEnum)
                             .orElseGet(() -> createRoleIfNotFound(roleEnum));
                 })
@@ -125,8 +150,6 @@ public class AuthServiceImpl implements AuthService {
         return roles;
     }
 
-
-   // TODO:// extra logic
     private Role createRoleIfNotFound(RoleName roleName) {
         log.info("Role '{}' not found. Creating default role.", roleName);
         Role newRole = new Role();
@@ -152,8 +175,14 @@ public class AuthServiceImpl implements AuthService {
 
             log.info("User authenticated successfully: {}", authentication.getName());
 
-            User user = userRepository.findByUsername(authentication.getName())
-                    .orElseThrow(() -> new CustomException(MessageConstant.INVALID_USERNAME_OR_PASSWORD, HttpStatus.NOT_FOUND, "USER_NOT_FOUND"));
+            // ✅ FIX: authentication.getName() now returns email (JWT subject).
+            // Search by email first, then fall back to username.
+            User user = userRepository.findByEmail(authentication.getName())
+                    .or(() -> userRepository.findByUsername(authentication.getName()))
+                    .orElseThrow(() -> new CustomException(
+                            MessageConstant.INVALID_USERNAME_OR_PASSWORD,
+                            HttpStatus.NOT_FOUND,
+                            "USER_NOT_FOUND"));
 
             Map<String, String> tokens = generateTokens(user);
 
@@ -197,9 +226,15 @@ public class AuthServiceImpl implements AuthService {
         return ApiResponse.successWithTokens(MessageConstant.ACCESS_TOKEN_REFRESHED_SUCESSFULLY, tokens, HttpStatus.OK.value());
     }
 
+    // ✅ FIX: Use user.getEmail() as JWT subject instead of user.getUsername()
+    // This ensures authentication.getName() returns the email everywhere downstream
     private Map<String, String> generateTokens(User user) {
-        // Generate the tokens
-        String accessToken = jwtTokenUtil.generateToken(user.getUsername(), user.getUserId(), user.getRoles());
+        String accessToken = jwtTokenUtil.generateToken(
+                user.getEmail(),       // ✅ was user.getUsername()
+                user.getUserId(),
+                user.getRoles()
+        );
+
         String refreshToken = refreshTokenServiceImpl.createRefreshToken(user).getToken();
 
         Map<String, String> tokens = new HashMap<>();
@@ -217,8 +252,6 @@ public class AuthServiceImpl implements AuthService {
                     User newUser = new User();
                     newUser.setUsername(googleUser.getEmail());
                     newUser.setEmail(googleUser.getEmail());
-//                    newUser.setFirstName(googleUser.getFirstName());
-//                    newUser.setLastName(googleUser.getLastName());
 
                     try {
                         byte[] profileImageBytes = convertImageUrlToBytes(googleUser.getPicture());
@@ -232,13 +265,11 @@ public class AuthServiceImpl implements AuthService {
                     Role userRole = roleRepository.findByName(RoleName.ROLE_USER)
                             .orElseThrow(() -> new CustomException("Role ROLE_USER not found"));
 
-                    // Set the user's roles
-                    newUser.setRoles(Set.of(userRole)); // Setting roles as a Set
+                    newUser.setRoles(Set.of(userRole));
                     return userRepository.save(newUser);
                 });
 
         Map<String, String> tokens = generateTokens(user);
-
         return ApiResponse.successWithTokens("Authentication Successful", tokens, 200);
     }
 
@@ -246,7 +277,7 @@ public class AuthServiceImpl implements AuthService {
         try {
             GoogleIdTokenVerifier verifier = new GoogleIdTokenVerifier.Builder(
                     new NetHttpTransport(), JacksonFactory.getDefaultInstance())
-                    .setAudience(Collections.singletonList(googleClientId)) // Replace with actual Client ID
+                    .setAudience(Collections.singletonList(googleClientId))
                     .build();
 
             GoogleIdToken googleIdToken = verifier.verify(idToken);
@@ -255,7 +286,6 @@ public class AuthServiceImpl implements AuthService {
             }
 
             GoogleIdToken.Payload payload = googleIdToken.getPayload();
-            System.out.println("Google Token Payload: " + payload); // Debugging line
 
             String email = payload.getEmail();
             String fullName = (String) payload.get("name");
@@ -272,26 +302,20 @@ public class AuthServiceImpl implements AuthService {
     }
 
     public byte[] convertImageUrlToBytes(String imageUrl) throws IOException {
-        // Create a URL object from the image URL string
         URL url = new URL(imageUrl);
-
-        // Open a connection to the URL
         HttpURLConnection connection = (HttpURLConnection) url.openConnection();
         connection.setRequestMethod("GET");
 
-        // Open an InputStream to read the image
         try (InputStream in = connection.getInputStream();
              ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream()) {
 
             byte[] buffer = new byte[4096];
             int bytesRead;
 
-            // Read the image data in chunks and write it to the ByteArrayOutputStream
             while ((bytesRead = in.read(buffer)) != -1) {
                 byteArrayOutputStream.write(buffer, 0, bytesRead);
             }
 
-            // Return the byte array of the image
             return byteArrayOutputStream.toByteArray();
         }
     }

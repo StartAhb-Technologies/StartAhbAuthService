@@ -1,25 +1,21 @@
 package edutech.backend.util;
 
 import edutech.backend.entity.Role;
-import edutech.backend.exception.JwtTokenException;
 import edutech.backend.exception.JwtTokenExpiredException;
 import edutech.backend.exception.JwtTokenParseException;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
+import jakarta.annotation.PostConstruct;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
+
 import javax.crypto.SecretKey;
-import javax.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
 import java.util.function.Function;
 
 @Component
 public class JwtTokenUtil {
-
-    private static final Logger logger = LoggerFactory.getLogger(JwtTokenUtil.class);
 
     private SecretKey secretKey;
 
@@ -31,119 +27,83 @@ public class JwtTokenUtil {
 
     @PostConstruct
     public void init() {
-        if (Objects.isNull(expirationMs) || expirationMs <= 0) {
-            expirationMs = 3600000L;
-
-        }
-        try {
-            this.secretKey = Keys.hmacShaKeyFor(secretKeyString.getBytes(StandardCharsets.UTF_8));
-        } catch (Exception e) {
-            logger.error("Error initializing JwtTokenUtil with the secret key: {}", e.getMessage(), e);
-            this.secretKey = Keys.hmacShaKeyFor("defaultSecretKey".getBytes(StandardCharsets.UTF_8));
-        }
+        this.secretKey = Keys.hmacShaKeyFor(secretKeyString.getBytes(StandardCharsets.UTF_8));
     }
 
+    // ================= GENERATE TOKEN =================
 
-    public String extractUsername(String token) {
-        try {
-            return extractClaim(token, Claims::getSubject);
-        } catch (JwtTokenParseException e) {
-            logError("Failed to extract username from the token", e);
-            throw new JwtTokenException("Failed to extract username from the token: " + e.getMessage(), e);
-        }
-    }
+    public String generateToken(String email, Long userId, Set<Role> roles) {
 
-
-    public Date extractExpiration(String token) {
-        try {
-            return extractClaim(token, Claims::getExpiration);
-        } catch (JwtTokenParseException e) {
-            logError("Failed to extract expiration from the token", e);
-            throw new JwtTokenException("Failed to extract expiration from the token: " + e.getMessage(), e);
-        }
-    }
-
-
-    public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
-        final Claims claims = extractAllClaims(token);
-        return claimsResolver.apply(claims);
-    }
-
-
-    public Claims extractAllClaims(String token) {
-        try {
-            Claims claims = Jwts.parserBuilder()
-                    .setSigningKey(secretKey)
-                    .build()
-                    .parseClaimsJws(token)
-                    .getBody();
-            if (claims.getExpiration().before(new Date())) {
-                throw new JwtTokenExpiredException("JWT token has expired.");
-            }
-            return claims;
-        } catch (JwtException e) {
-            throw new JwtTokenExpiredException("JWT token has expired: " + e.getMessage());
-        }
-    }
-
-    private static final long ALLOWED_CLOCK_SKEW = 5 * 60 * 1000;
-    public Boolean isTokenExpired(String token) {
-        try {
-            Date expiration = extractExpiration(token);
-            long currentTime = System.currentTimeMillis();
-            long tokenExpirationTime = expiration.getTime();
-            return tokenExpirationTime < (currentTime - ALLOWED_CLOCK_SKEW);
-        } catch (JwtTokenException e) {
-            logError("Error while checking token expiration", e);
-            return true;
-        }
-    }
-
-
-
-    public String generateToken(String username, Long userId, Set<Role> roles) {
-        String[] roleNames = roles.stream()
+        List<String> roleNames = roles.stream()
                 .map(role -> role.getName().name())
-                .toArray(String[]::new);
+                .toList();
 
         return Jwts.builder()
-                .setSubject(username)  // consider it as email or phone not fname or lname as it is generic login for org,emp,admin
+                .setSubject(email) // ✅ EMAIL ONLY
+                .claim("userId", userId) // ✅ FIXED KEY
                 .claim("roles", roleNames)
-                .claim("id", userId)
-                .setIssuedAt(new Date(System.currentTimeMillis()))
+                .setIssuedAt(new Date())
                 .setExpiration(new Date(System.currentTimeMillis() + expirationMs))
                 .signWith(secretKey, SignatureAlgorithm.HS256)
                 .compact();
     }
 
+    // ================= EXTRACT =================
 
-    public Boolean validateToken(String token, String username) {
-        try {
-            final String extractedUsername = extractUsername(token);
-            if (extractedUsername.equals(username) && !isTokenExpired(token)) {
-                logger.info("Token validation successful for user: {}", username);
-                return true;
-            } else {
-                logger.warn("Token validation failed for user {}: Token expired or invalid username", username);
-                return false;
-            }
-        } catch (JwtTokenException e) {
-            logError("Token validation failed", e);
-            return false;
-        }
+    public String extractUsername(String token) {
+        return extractAllClaims(token).getSubject();
     }
 
+    public Long extractUserId(String token) {
+        return extractAllClaims(token).get("userId", Long.class);
+    }
+
+    public List<String> extractRoles(String token) {
+        return extractAllClaims(token).get("roles", List.class);
+    }
+
+    public Date extractExpiration(String token) {
+        return extractAllClaims(token).getExpiration();
+    }
+
+    public <T> T extractClaim(String token, Function<Claims, T> resolver) {
+        return resolver.apply(extractAllClaims(token));
+    }
+
+    // ================= VALIDATION =================
+
+    public boolean validateToken(String token, String email) {
+        return email.equals(extractUsername(token)) && !isTokenExpired(token);
+    }
+
+    public boolean isTokenExpired(String token) {
+        return extractExpiration(token).before(new Date());
+    }
+
+    // ================= CORE =================
+
+    private Claims extractAllClaims(String token) {
+        try {
+            return Jwts.parserBuilder()
+                    .setSigningKey(secretKey)
+                    .build()
+                    .parseClaimsJws(token)
+                    .getBody();
+
+        } catch (ExpiredJwtException e) {
+            throw new JwtTokenExpiredException("JWT token expired");
+        } catch (JwtException e) {
+            throw new JwtTokenParseException("Invalid JWT token");
+        }
+    }
 
     public Claims extractResetPasswordClaims(String token) {
-        try {
-            return extractAllClaims(token);
-        } catch (JwtTokenParseException e) {
-            logError("Failed to extract claims from reset password token", e);
-            return Jwts.claims(Collections.emptyMap());
-        }
-    }
+        Claims claims = extractAllClaims(token);
 
-    private void logError(String message, Exception e) {
-        logger.error("{}: {}", message, e.getMessage(), e);
+        if (!"RESET_PASSWORD".equals(claims.get("type", String.class))) {
+            throw new JwtTokenParseException("Invalid reset token");
+        }
+
+        return claims;
     }
 }
