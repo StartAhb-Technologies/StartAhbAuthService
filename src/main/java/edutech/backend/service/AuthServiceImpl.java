@@ -4,12 +4,10 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdToken;
 import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.jackson2.JacksonFactory;
-import edutech.backend.dto.ApiResponse;
-import edutech.backend.dto.CreateProfileRequest;
-import edutech.backend.dto.LoginRequest;
-import edutech.backend.dto.SignupRequest;
+import edutech.backend.dto.*;
 import edutech.backend.entity.*;
 import edutech.backend.exception.CustomException;
+import edutech.backend.kafka.NotificationProducer;
 import edutech.backend.repository.RoleRepository;
 import edutech.backend.repository.UserRepository;
 import edutech.backend.util.JwtTokenUtil;
@@ -50,6 +48,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenUtil jwtTokenUtil;
     private final BCryptPasswordEncoder passwordEncoder;
     private final RefreshTokenServiceImpl refreshTokenServiceImpl;
+    private final NotificationProducer notificationProducer;
 
     private String generateUniqueClientCode() {
         String code;
@@ -108,6 +107,13 @@ public class AuthServiceImpl implements AuthService {
         log.info("User registered successfully: {}", user.getUsername());
 
         Map<String, String> tokens = generateTokens(savedUser); // small fix (better)
+        NotificationEvent event = new NotificationEvent(
+                user.getEmail(),
+                "Login Successful",
+                "Hi " + user.getFirstName() + ", your login was successful."
+        );
+
+        notificationProducer.sendNotification(event);
         tokens.put("userId", String.valueOf(savedUser.getUserId()));
 
         // ✅ OPTIONAL (good for frontend)
@@ -185,6 +191,8 @@ public class AuthServiceImpl implements AuthService {
                             "USER_NOT_FOUND"));
 
             Map<String, String> tokens = generateTokens(user);
+
+
 
             tokens.put("role", user.getRoles().stream()
                     .map(role -> role.getName().name())
