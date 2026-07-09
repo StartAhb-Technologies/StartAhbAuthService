@@ -7,7 +7,7 @@ import com.google.api.client.json.jackson2.JacksonFactory;
 import edutech.backend.dto.*;
 import edutech.backend.entity.*;
 import edutech.backend.exception.CustomException;
-import edutech.backend.kafka.NotificationProducer;
+//import edutech.backend.kafka.NotificationProducer;
 import edutech.backend.repository.RoleRepository;
 import edutech.backend.repository.UserRepository;
 import edutech.backend.util.JwtTokenUtil;
@@ -48,7 +48,7 @@ public class AuthServiceImpl implements AuthService {
     private final JwtTokenUtil jwtTokenUtil;
     private final BCryptPasswordEncoder passwordEncoder;
     private final RefreshTokenServiceImpl refreshTokenServiceImpl;
-    private final NotificationProducer notificationProducer;
+    //private final NotificationProducer notificationProducer;
 
     private String generateUniqueClientCode() {
         String code;
@@ -107,13 +107,13 @@ public class AuthServiceImpl implements AuthService {
         log.info("User registered successfully: {}", user.getUsername());
 
         Map<String, String> tokens = generateTokens(savedUser); // small fix (better)
-        NotificationEvent event = new NotificationEvent(
-                user.getEmail(),
-                "Login Successful",
-                "Hi " + user.getFirstName() + ", your login was successful."
-        );
-
-        notificationProducer.sendNotification(event);
+//        NotificationEvent event = new NotificationEvent(
+//                user.getEmail(),
+//                "Login Successful",
+//                "Hi " + user.getFirstName() + ", your login was successful."
+//        );
+//
+//        notificationProducer.sendNotification(event);
         tokens.put("userId", String.valueOf(savedUser.getUserId()));
 
         // ✅ OPTIONAL (good for frontend)
