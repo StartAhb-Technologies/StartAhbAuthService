@@ -107,12 +107,12 @@ public class AuthServiceImpl implements AuthService {
         log.info("User registered successfully: {}", user.getUsername());
 
         Map<String, String> tokens = generateTokens(savedUser); // small fix (better)
-        //NotificationEvent event = new NotificationEvent(
+//        NotificationEvent event = new NotificationEvent(
 //                user.getEmail(),
 //                "Login Successful",
 //                "Hi " + user.getFirstName() + ", your login was successful."
 //        );
-
+//
 //        notificationProducer.sendNotification(event);
         tokens.put("userId", String.valueOf(savedUser.getUserId()));
 
