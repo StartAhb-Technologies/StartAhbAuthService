@@ -331,6 +331,14 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new CustomException(MessageConstant.USER_NOT_FOUND_WITH_ID + id));
         return convertToDto(user);
     }
+
+    public UserDto getUserByEmail(String email) {
+
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new CustomException("User email not found"));
+
+        return convertToDto(user);
+    }
     // ✅ Fixed: JWT subject is now EMAIL, so find by email first, fallback to username
     public UserDto getUserProfile() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
