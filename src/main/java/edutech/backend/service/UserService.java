@@ -8,6 +8,8 @@ import java.util.List;
 
 public interface UserService {
     UserDto getUserById(Long id);
+    List<UserDto> getUsersByName(String firstName);
+    List<UserDto> getUsersByEmail(String email);
     void deleteUserById(Long id);
     UserServiceImpl.UserCounts getUserCounts();
     byte[] getProfileImage(Long userId);

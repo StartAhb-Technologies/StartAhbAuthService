@@ -4,6 +4,7 @@ import edutech.backend.dto.*;
 import edutech.backend.service.UserServiceImpl;
 import edutech.backend.util.MessageConstant;
 import lombok.RequiredArgsConstructor;
+import org.hibernate.metamodel.internal.AbstractPojoInstantiator;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -52,6 +53,31 @@ public class UserController {
         } catch (Exception e) {
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(ApiResponse.error("Error retrieving users: " + e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR.value()));
+        }
+    }
+
+    @PostMapping("/name")
+//    @PreAuthorize("hasRole('ROLE_ADMIN')")
+    public ResponseEntity<ApiResponse<List<UserDto>>> getUserByName(@RequestParam String firstName){
+        try{
+            List<UserDto> userDto=userServiceImpl.getUsersByName(firstName);
+            return ResponseEntity.ok(ApiResponse.success(MessageConstant.USER_RETRIEVED_SUCCESSFULLY, userDto, HttpStatus.OK.value()));
+        }
+        catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error("Error retrieving user: " + e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR.value()));
+        }
+    }
+    @PostMapping("/email")
+    public ResponseEntity<ApiResponse<List<UserDto>>> getUsersByEmail(@RequestParam String email)
+    {
+        try {
+            List<UserDto> userDto=userServiceImpl.getUsersByEmail(email);
+            return ResponseEntity.ok(ApiResponse.success(MessageConstant.USER_RETRIEVED_SUCCESSFULLY, userDto, HttpStatus.OK.value()));
+        }
+        catch (Exception e) {
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(ApiResponse.error("Error retrieving user: " + e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR.value()));
         }
     }
 
@@ -152,7 +178,6 @@ public class UserController {
                     .body(ApiResponse.error("Error While updating user: " + e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR.value()));
         }
     }
-
 
 
     //Create (Insert)	201 Created

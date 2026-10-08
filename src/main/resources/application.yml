@@ -73,7 +73,7 @@ server:
   address: 0.0.0.0
 
 jwt:
-  secretKey: d6JnsQzWHtweFjBpaEsoZ0b2B7rSwKWNYc3ntoED0F0=
+  secretKey: HPS8DDKJmAZsf6q8lKPUT78CMBBiRl8xgHWUABbcDyQ=
   expirationMs: 3600000
   refreshExpirationMs: 86400000
 

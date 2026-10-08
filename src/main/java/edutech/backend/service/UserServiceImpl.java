@@ -331,6 +331,32 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new CustomException(MessageConstant.USER_NOT_FOUND_WITH_ID + id));
         return convertToDto(user);
     }
+    @Override
+    public List<UserDto> getUsersByName(String firstName) {
+        if (firstName == null || firstName.trim().isEmpty()) {
+            return List.of(); // or return all users if preferred
+        }
+
+        // Call the repository method with the prefix
+        List<User> users = userRepository.findByFirstNameStartingWithIgnoreCase(firstName.trim());
+
+        // Map the entities to DTOs
+        return users.stream().map(this::convertToDto)
+                .collect(Collectors.toList());
+    }
+    @Override
+    public List<UserDto> getUsersByEmail(String email)
+    {
+        if (email == null || email.trim().isEmpty()) {
+            return List.of();
+        }
+
+        // Fetch matching users dynamically from the database
+        List<User> users = userRepository.findByEmailContainingIgnoreCase(email.trim());
+
+        return users.stream().map(this::convertToDto)
+                .collect(Collectors.toList());
+    }
     // ✅ Fixed: JWT subject is now EMAIL, so find by email first, fallback to username
     public UserDto getUserProfile() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
