@@ -10,6 +10,7 @@ import edutech.backend.exception.InvalidCredentialsException;
 import edutech.backend.repository.ClientHrRepository;
 import edutech.backend.repository.ClientRepository;
 import edutech.backend.service.AuthServiceImpl;
+import edutech.backend.service.UserServiceImpl;
 import edutech.backend.util.JwtTokenUtil;
 import edutech.backend.util.MessageConstant;
 import lombok.RequiredArgsConstructor;
@@ -27,6 +28,7 @@ import java.util.*;
 public class AuthController {
 
     private final AuthServiceImpl authServiceImpl;
+    private final UserServiceImpl userServiceImpl;
     private final JwtTokenUtil jwtTokenUtil;
     @Autowired
     private final PasswordEncoder passwordEncoder;
@@ -99,6 +101,8 @@ public class AuthController {
     @PostMapping("/login-client")
     public Map<String, String> loginClient(@RequestBody ClientLoginRequest request) {
 
+        System.out.println("Client Code = " + request.getClientCode());
+        System.out.println("Email = " + request.getEmail());
         Optional<Client> optionalClient =
                 clientRepository.findByClientCodeAndEmail(
                         request.getClientCode(),
@@ -226,11 +230,25 @@ public class AuthController {
         ClientHr hr = optionalHr.get();
 
         Map<String, String> data = new HashMap<>();
+
         data.put("clientCode", hr.getClientCode());
         data.put("companyName", hr.getCompanyName());
         data.put("role", "ROLE_ORG");
 
+// Added
+        data.put("fullName", hr.getFullName());
+        data.put("email", hr.getEmail());
+
         return new ClientHrResponse<>(200, true, "HR info retrieved", data);
+    }
+
+    @GetMapping("/users/email/{email}")
+    public ResponseEntity<UserDto> getUserByEmail(
+            @PathVariable String email) {
+
+        UserDto user = userServiceImpl.getUserByEmail(email);
+
+        return ResponseEntity.ok(user);
     }
 
     @GetMapping("/internal/auth/validate")

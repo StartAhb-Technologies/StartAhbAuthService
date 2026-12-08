@@ -1,6 +1,6 @@
 //package edutech.backend.config;
 //
-//import edutech.backend.dto.NotificationEvent;
+////import edutech.backend.dto.NotificationEvent;
 //import org.apache.kafka.clients.producer.ProducerConfig;
 //import org.apache.kafka.common.serialization.StringSerializer;
 //import org.springframework.context.annotation.Bean;
@@ -32,7 +32,7 @@
 //    }
 //
 //    @Bean
-//    public KafkaTemplate<String, NotificationEvent> kafkaTemplate() {
+//    //public KafkaTemplate<String, NotificationEvent> kafkaTemplate() {
 //        return new KafkaTemplate<>(producerFactory());
 //    }
 //}
