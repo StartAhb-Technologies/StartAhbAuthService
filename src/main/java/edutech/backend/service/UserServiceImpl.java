@@ -331,6 +331,16 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new CustomException(MessageConstant.USER_NOT_FOUND_WITH_ID + id));
         return convertToDto(user);
     }
+
+    @Override
+    public UserDto getUserByEmail(String email) {
+        if (email == null || email.trim().isEmpty()) {
+            throw new CustomException("User email not found");
+        }
+        User user = userRepository.findByEmail(email.trim())
+                .orElseThrow(() -> new CustomException("User email not found"));
+        return convertToDto(user);
+    }
     @Override
     public List<UserDto> getUsersByName(String firstName) {
         if (firstName == null || firstName.trim().isEmpty()) {

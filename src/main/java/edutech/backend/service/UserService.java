@@ -8,6 +8,7 @@ import java.util.List;
 
 public interface UserService {
     UserDto getUserById(Long id);
+    UserDto getUserByEmail(String email);
     List<UserDto> getUsersByName(String firstName);
     List<UserDto> getUsersByEmail(String email);
     void deleteUserById(Long id);
