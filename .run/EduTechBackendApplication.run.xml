@@ -1,6 +1,0 @@
-<component name="ProjectRunConfigurationManager">
-  <configuration default="false" name="EduTechBackendApplication" type="CompoundRunConfigurationType">
-    <toRun name="EduTechBackendApplication" type="SpringBootApplicationConfigurationType" />
-    <method v="2" />
-  </configuration>
-</component>

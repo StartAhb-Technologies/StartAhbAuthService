@@ -43,7 +43,7 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(name="mobile_no",nullable = false, unique = true)
+    @Column(name="mobile_no",nullable = true, unique = true)
     private String mobileNo;
     @Lob
     @Column(name = "profile_image", columnDefinition = "LONGBLOB")
@@ -58,11 +58,11 @@ public class User {
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @PrePersist
-    protected void onCreate() {
-        this.createdAt = LocalDateTime.now();
-        this.status = Status.OFFLINE;
-    }
+//    @PrePersist
+//    protected void onCreate() {
+//        this.createdAt = LocalDateTime.now();
+//        this.status = Status.OFFLINE;
+  //  }
     @Enumerated(EnumType.STRING)
     private Status status;  // TODO : need to update to Online once logged in
 
@@ -82,6 +82,27 @@ public class User {
 
     @Column(name = "client_code", unique = true, nullable = false, updatable = false)
     private String clientCode;
+
+
+    @Column(name = "emp_code", unique = true)
+    private String empCode;
+
+    @Column(name = "manager_id")
+    private Long managerId;
+
+    @Column(name = "account_status")
+    private String accountStatus;
+
+
+    @PrePersist
+    protected void onCreate() {
+        this.createdAt = LocalDateTime.now();
+        this.status = Status.OFFLINE;
+        if (this.accountStatus == null || this.accountStatus.isBlank()) {
+            this.accountStatus = "ACTIVE";
+        }
+    }
+
 
     public UserDto mapUserToDto(User user) {
         UserDto dto = new UserDto();
