@@ -20,7 +20,7 @@ public class CustomUserDetails implements UserDetails {
     private final String username;
 
     @Getter
-    private final String email;                // ✅ Added
+    private final String email;
 
     private final String password;
 
@@ -29,36 +29,41 @@ public class CustomUserDetails implements UserDetails {
     @Getter
     private final Set<Role> roles;
 
-    // ✅ Original constructor for User entity
+    private final boolean enabled;
+
     public CustomUserDetails(User user) {
         this.id = user.getId();
         this.username = user.getUsername();
-        this.email = user.getEmail();          // ✅ Added
+        this.email = user.getEmail();
         this.password = user.getPassword();
         this.roles = user.getRoles();
         this.authorities = user.getRoles().stream()
                 .map(role -> new SimpleGrantedAuthority(role.getName().name()))
                 .collect(Collectors.toList());
+        this.enabled = user.getAccountStatus() == null ||
+                "ACTIVE".equalsIgnoreCase(user.getAccountStatus());
     }
 
     // ✅ New constructor for Client (ROLE_ORG)
     public CustomUserDetails(edutech.backend.entity.Client client) {
         this.id = client.getId();
         this.username = client.getEmail();
-        this.email = client.getEmail();        // ✅ email is principal
+        this.email = client.getEmail();
         this.password = client.getPassword();
         this.roles = null;
         this.authorities = List.of(new SimpleGrantedAuthority(client.getRole()));
+        this.enabled = true;
     }
 
-    // ✅ New constructor for ClientHr (HR user)
+    //New constructor for ClientHr (HR user)
     public CustomUserDetails(edutech.backend.entity.ClientHr hr) {
         this.id = hr.getId();
         this.username = hr.getEmail();
-        this.email = hr.getEmail();            // ✅ email is principal
+        this.email = hr.getEmail();
         this.password = hr.getPassword();
         this.roles = null;
         this.authorities = List.of(new SimpleGrantedAuthority("ROLE_ORG"));
+        this.enabled = true;
     }
 
     @Override
@@ -80,5 +85,7 @@ public class CustomUserDetails implements UserDetails {
     public boolean isCredentialsNonExpired() { return true; }
 
     @Override
-    public boolean isEnabled() { return true; }
+    public boolean isEnabled() { return enabled; }
+
+
 }

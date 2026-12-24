@@ -15,6 +15,7 @@ public class EduTechBackendApplication {
 
 	public static void main(String[] args) {
 		SpringApplication.run(EduTechBackendApplication.class, args);
+		System.out.println("Application Has Been Started.");
 	}
 
 }
