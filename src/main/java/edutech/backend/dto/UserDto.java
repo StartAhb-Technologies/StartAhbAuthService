@@ -29,6 +29,8 @@ public class UserDto {
     private String location;
     private LocalDateTime createdAt;
     private Status status;
+    private String companyName;
+    private String clientCode;
 
 }
 
