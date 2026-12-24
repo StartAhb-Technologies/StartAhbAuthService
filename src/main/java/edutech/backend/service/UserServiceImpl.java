@@ -474,12 +474,17 @@ public class UserServiceImpl implements UserService {
 
     private UserDto convertToDto(User user) {
         UserDto userDto = new UserDto();
+
         userDto.setId(user.getId());
         userDto.setFirstName(user.getFirstName());
         userDto.setLastName(user.getLastName());
         userDto.setUsername(user.getUsername());
         userDto.setEmail(user.getEmail());
         userDto.setMobileNo(user.getMobileNo());
+
+        userDto.setClientCode(user.getClientCode());
+        userDto.setCompanyName(user.getCompanyName());
+
         userDto.setRoles(user.getRoles().stream()
                 .map(role -> role.getName().name())
                 .collect(Collectors.toSet()));
