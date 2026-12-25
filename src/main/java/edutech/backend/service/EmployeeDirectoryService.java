@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.concurrent.ConcurrentHashMap;
 
 import java.security.SecureRandom;
 import java.util.*;
@@ -30,6 +31,7 @@ public class EmployeeDirectoryService {
     private final EmployeeClient employeeClient;
 
     private static final SecureRandom RANDOM = new SecureRandom();
+    private final Map<String, Map<String, String>> credentialsStore = new ConcurrentHashMap<>();
 
     public List<Map<String, Object>> getActiveManagers() {
         List<User> managers = userRepository.findActiveUsersByRoles(
@@ -180,12 +182,19 @@ public class EmployeeDirectoryService {
 
         //IntelliJ console log + tempPassword in response
         log.info("Employee registered -> email: {}, username: {}, tempPassword: {}", email, username, tempPassword);
+        //to store auto generated username and password
+        credentialsStore.put(empCode, Map.of(
+                "empCode", empCode,
+                "username", username,
+                "tempPassword", tempPassword
+        ));
 
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("userId", savedUser.getId());
         response.put("empCode", empCode);
         response.put("username", username);
+        response.put("tempPassword", tempPassword);
         response.put("fullName", fullName);
         response.put("role", uiRole);
         response.put("managerName", managerName);
@@ -269,4 +278,15 @@ public class EmployeeDirectoryService {
     private String safeTrim(String val) {
         return val != null ? val.trim() : null;
     }
+
+    //fetch Credentials
+    public Map<String, String> getStoredCredentials(String empCode) {
+        Map<String, String> creds = credentialsStore.get(empCode);
+        if (creds == null) {
+            throw new CustomException("Credentials not found for: " + empCode,
+                    HttpStatus.NOT_FOUND, "CREDENTIALS_NOT_FOUND");
+        }
+        return creds;
+    }
+
 }
