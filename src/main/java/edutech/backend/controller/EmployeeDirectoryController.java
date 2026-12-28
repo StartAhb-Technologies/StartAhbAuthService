@@ -40,4 +40,15 @@ public class EmployeeDirectoryController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(ApiResponse.success("Employee registered successfully", result, HttpStatus.CREATED.value()));
     }
+
+    @GetMapping("/credentials/{empCode}")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<ApiResponse<Map<String, String>>> getCredentials(
+            @PathVariable String empCode) {
+        return ResponseEntity.ok(ApiResponse.success(
+                "Credentials fetched successfully",
+                employeeDirectoryService.getStoredCredentials(empCode),
+                HttpStatus.OK.value()
+        ));
+    }
 }
