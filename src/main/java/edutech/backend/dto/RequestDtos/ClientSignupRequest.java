@@ -1,4 +1,4 @@
-package edutech.backend.dto;
+package edutech.backend.dto.RequestDtos;
 
 import lombok.Data;
 import org.springframework.web.multipart.MultipartFile;

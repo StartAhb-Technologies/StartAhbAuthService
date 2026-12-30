@@ -1,4 +1,4 @@
-package edutech.backend.dto;
+package edutech.backend.dto.ResponseDtos;
 
 import lombok.Data;
 

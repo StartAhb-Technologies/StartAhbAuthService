@@ -1,7 +1,7 @@
 package edutech.backend.service;
 
-import edutech.backend.dto.ClientHrSignupRequest;
-import edutech.backend.dto.HrResponse;
+import edutech.backend.dto.RequestDtos.ClientHrSignupRequest;
+import edutech.backend.dto.ResponseDtos.HrResponse;
 import edutech.backend.entity.Client;
 import edutech.backend.entity.ClientHr;
 import edutech.backend.repository.ClientHrRepository;
@@ -12,7 +12,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.util.Optional;
-import java.util.Set;
 
 @Service
 @RequiredArgsConstructor

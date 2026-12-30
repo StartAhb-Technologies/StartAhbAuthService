@@ -1,6 +1,9 @@
 package edutech.backend.controller;
 
 import edutech.backend.dto.*;
+import edutech.backend.dto.RequestDtos.*;
+import edutech.backend.dto.ResponseDtos.AuthValidationResponse;
+import edutech.backend.dto.ResponseDtos.ClientHrResponse;
 import edutech.backend.entity.Client;
 import edutech.backend.entity.ClientHr;
 import edutech.backend.entity.Role;
