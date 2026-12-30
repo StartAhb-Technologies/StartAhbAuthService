@@ -26,13 +26,4 @@ public interface EmployeeClient {
     @GetMapping("/api/departments/{id}")
     DepartmentResponseDto getDepartmentById(@PathVariable("id") Long id);
 
-
-//    @PostMapping("/api/departments")
-//    Map<String, Object> createDepartment(@RequestBody Map<String, Object> request);
-//
-//    @GetMapping("/api/departments")
-//    List<Map<String, Object>> getAllDepartments();
-//
-//    @GetMapping("/api/departments/{id}")
-//    Map<String, Object> getDepartmentById(@PathVariable("id") Long id);
 }
