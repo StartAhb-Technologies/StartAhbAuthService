@@ -1,7 +1,7 @@
 package edutech.backend.service;
 
 import edutech.backend.dto.ApiResponse;
-import edutech.backend.dto.ClientSignupRequest;
+import edutech.backend.dto.RequestDtos.ClientSignupRequest;
 import edutech.backend.entity.Client;
 import edutech.backend.repository.ClientRepository;
 import lombok.RequiredArgsConstructor;

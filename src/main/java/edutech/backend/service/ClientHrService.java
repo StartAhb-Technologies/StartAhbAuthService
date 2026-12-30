@@ -1,7 +1,7 @@
 package edutech.backend.service;
 
-import edutech.backend.dto.ClientHrSignupRequest;
-import edutech.backend.dto.HrResponse;
+import edutech.backend.dto.RequestDtos.ClientHrSignupRequest;
+import edutech.backend.dto.ResponseDtos.HrResponse;
 
 public interface ClientHrService {
 

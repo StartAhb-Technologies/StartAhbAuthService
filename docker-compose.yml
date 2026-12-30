@@ -1,0 +1,35 @@
+services:
+  auth:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    image: auth-service:latest
+
+    container_name: auth-container
+
+    ports:
+      - "8080:8080"
+
+    env_file:
+      - .env
+
+    environment:
+        SPRING_DATASOURCE_URL: ${MYSQL_URL}
+
+        SPRING_DATASOURCE_USERNAME: ${MYSQL_USERNAME}
+
+        SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
+
+        SPRING_KAFKA_BOOTSTRAP_SERVERS: host.docker.internal:9092
+
+        SPRING_APPLICATION_JSON: '{"eureka":{"client":{"service-url":{"defaultZone":"http://registry-container:8761/eureka/"}}}}'
+
+        EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+
+    networks:
+      - crm-network
+
+networks:
+  crm-network:
+    external: true

@@ -1,8 +1,8 @@
 package edutech.backend.service;
 
 import edutech.backend.dto.ApiResponse;
-import edutech.backend.dto.LoginRequest;
-import edutech.backend.dto.SignupRequest;
+import edutech.backend.dto.RequestDtos.LoginRequest;
+import edutech.backend.dto.RequestDtos.SignupRequest;
 import java.util.Map;
 
 public interface AuthService {

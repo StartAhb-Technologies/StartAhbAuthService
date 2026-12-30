@@ -1,4 +1,4 @@
-package edutech.backend.dto;
+package edutech.backend.dto.RequestDtos;
 
 import lombok.Data;
 
@@ -15,7 +15,7 @@ public class EmployeeRegisterRequest {
     private String status;
     private String role;         // "EMPLOYEE", "HR", "MANAGER"
     private Long managerId;
-    private String department;
+    private Long departmentId;
     private String designation;
     private Double annualCtc;
     private String panNumber;

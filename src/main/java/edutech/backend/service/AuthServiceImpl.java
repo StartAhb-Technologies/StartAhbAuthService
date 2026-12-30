@@ -5,6 +5,8 @@ import com.google.api.client.googleapis.auth.oauth2.GoogleIdTokenVerifier;
 import com.google.api.client.http.javanet.NetHttpTransport;
 import com.google.api.client.json.jackson2.JacksonFactory;
 import edutech.backend.dto.*;
+import edutech.backend.dto.RequestDtos.LoginRequest;
+import edutech.backend.dto.RequestDtos.SignupRequest;
 import edutech.backend.entity.*;
 import edutech.backend.exception.CustomException;
 //import edutech.backend.kafka.NotificationProducer;

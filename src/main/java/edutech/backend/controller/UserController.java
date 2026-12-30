@@ -1,10 +1,11 @@
 package edutech.backend.controller;
 
 import edutech.backend.dto.*;
+import edutech.backend.dto.RequestDtos.ForgotPasswordRequest;
+import edutech.backend.dto.RequestDtos.UsersValidationRequest;
 import edutech.backend.service.UserServiceImpl;
 import edutech.backend.util.MessageConstant;
 import lombok.RequiredArgsConstructor;
-import org.hibernate.metamodel.internal.AbstractPojoInstantiator;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;

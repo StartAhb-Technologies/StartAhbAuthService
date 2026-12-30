@@ -1,17 +1,11 @@
 package edutech.backend.controller;
 
 import edutech.backend.dto.ApiResponse;
-import edutech.backend.dto.ClientLoginRequest;
-import edutech.backend.dto.ClientSignupRequest;
-import edutech.backend.entity.Client;
-import edutech.backend.entity.Role;
-import edutech.backend.entity.RoleName;
-import edutech.backend.repository.ClientRepository;
+import edutech.backend.dto.RequestDtos.ClientSignupRequest;
 import edutech.backend.service.ClientService;
 import edutech.backend.util.JwtTokenUtil;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 

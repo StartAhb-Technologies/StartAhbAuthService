@@ -1,13 +1,16 @@
 package edutech.backend.service;
 
 import edutech.backend.Client.EmployeeClient;
-import edutech.backend.dto.EmployeeRegisterRequest;
+import edutech.backend.dto.RequestDtos.DepartmentRequestDto;
+import edutech.backend.dto.RequestDtos.EmployeeRegisterRequest;
+import edutech.backend.dto.ResponseDtos.DepartmentResponseDto;
 import edutech.backend.entity.Role;
 import edutech.backend.entity.RoleName;
 import edutech.backend.entity.User;
 import edutech.backend.exception.CustomException;
 import edutech.backend.repository.RoleRepository;
 import edutech.backend.repository.UserRepository;
+import feign.FeignException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -79,6 +82,7 @@ public class EmployeeDirectoryService {
 
     @Transactional
     public Map<String, Object> registerEmployee(EmployeeRegisterRequest request) {
+
         String empCode = safeTrim(request.getEmpCode());
         String firstName = safeTrim(request.getFirstName());
         String lastName = safeTrim(request.getLastName());
@@ -119,6 +123,7 @@ public class EmployeeDirectoryService {
 
         boolean validManagerRole = manager.getRoles() != null && manager.getRoles().stream()
                 .anyMatch(r -> r.getName() == RoleName.ROLE_MGR || r.getName() == RoleName.ROLE_ADMIN);
+
         boolean activeManager = manager.getAccountStatus() == null || "ACTIVE".equalsIgnoreCase(manager.getAccountStatus());
         if (!validManagerRole || !activeManager) {
             throw new CustomException("Selected user is not an active Manager or Admin.",
@@ -159,7 +164,7 @@ public class EmployeeDirectoryService {
         empPayload.put("mobile", phone != null && !phone.isBlank() ? phone : null);
         empPayload.put("employeeId", empCode);
         empPayload.put("designation", safeTrim(request.getDesignation()));
-        empPayload.put("department", safeTrim(request.getDepartment()));
+        empPayload.put("departmentId", request.getDepartmentId());
         empPayload.put("joiningDate", safeTrim(request.getJoiningDate()));
         empPayload.put("accountStatus", accountStatus);
         empPayload.put("annualCtc", request.getAnnualCtc());
@@ -287,6 +292,41 @@ public class EmployeeDirectoryService {
                     HttpStatus.NOT_FOUND, "CREDENTIALS_NOT_FOUND");
         }
         return creds;
+    }
+
+
+
+    public DepartmentResponseDto createDepartment(DepartmentRequestDto request) {
+        String cleanName = request != null ? safeTrim(request.getName()) : null;
+
+        if (cleanName == null || cleanName.isBlank()) {
+            throw new CustomException("Department name is required.", HttpStatus.BAD_REQUEST, "INVALID_DEPARTMENT");
+        }
+
+        request.setName(cleanName);
+        try {
+            return employeeClient.createDepartment(request);
+        } catch (feign.FeignException.Conflict ex) {
+            throw new CustomException("Department already exists: " + cleanName,
+                    HttpStatus.CONFLICT, "DUPLICATE_DEPARTMENT");
+        }
+    }
+
+    public List<DepartmentResponseDto> getAllDepartments() {
+        return employeeClient.getAllDepartments();
+    }
+
+    public DepartmentResponseDto getDepartmentById(Long id) {
+        if (id == null || id <= 0) {
+            throw new CustomException("Valid departmentId is required.",
+                    HttpStatus.BAD_REQUEST, "INVALID_DEPARTMENT_ID");
+        }
+        try {
+            return employeeClient.getDepartmentById(id);
+        } catch (FeignException.NotFound ex) {
+            throw new CustomException("Department not found with id: " + id,
+                    HttpStatus.NOT_FOUND, "DEPARTMENT_NOT_FOUND");
+        }
     }
 
 }

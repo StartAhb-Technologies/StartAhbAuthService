@@ -1,7 +1,7 @@
 package edutech.backend.controller;
 
-import edutech.backend.dto.ClientHrSignupRequest;
-import edutech.backend.dto.HrResponse;
+import edutech.backend.dto.RequestDtos.ClientHrSignupRequest;
+import edutech.backend.dto.ResponseDtos.HrResponse;
 import edutech.backend.service.ClientHrService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.PostMapping;
